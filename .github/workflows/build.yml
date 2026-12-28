@@ -14,11 +14,11 @@ concurrency:
 
 jobs:
   macos:
-    name: macOS 26 · Release
-    runs-on: macos-26
+    name: macOS 27 · Release
+    runs-on: xcode-27
     timeout-minutes: 20
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain

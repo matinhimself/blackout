@@ -31,6 +31,9 @@ Use a primary display plus two extended secondary displays for full coverage. Ke
 | Cursor | Hidden over covers; text cursor over password field; normal cursor after uncover |
 | Shortcut with another app focused | One toggle per press; holding does not repeatedly toggle; keyboard focus stays in the other app |
 | Click/right-click/scroll a cover | No click-through, focus transfer, or dismissal; typing still reaches the previously focused app |
+| Keyboard lock | With the setting on and Accessibility allowed, typing, Command-Tab, Spotlight, and media keys do nothing while covered; the shortcut uncovers; no key or modifier stays stuck |
+| Keyboard lock pointer | Pointer hidden on all displays while covered; returns after uncover, sleep, and quit |
+| Keyboard lock without permission | Covers appear, keyboard still works, settings shows the Accessibility message |
 | Recorder validation | Unsupported keys/modifiers report an error; Escape cancels; supported combination persists |
 | Shortcut conflict | Register a combination held by another app; failure leaves old shortcut working |
 | Close settings while covered | Covers remain active; menu and shortcut still work |

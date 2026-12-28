@@ -39,13 +39,25 @@ import Testing
     func unregister() { registered = nil }
 }
 
+@MainActor private final class FakeInputLock: InputLocking {
+    var permitted = true
+    var allowed: Shortcut?
+    func requestPermission() -> Bool { permitted }
+    func lock(allowing shortcut: Shortcut) -> Bool {
+        allowed = permitted ? shortcut : nil
+        return permitted
+    }
+    func unlock() { allowed = nil }
+}
+
 @MainActor private struct Fixture {
     let store = MemoryStore()
     let displays = FakeDisplays()
     let covers = FakeCovers()
     let hotKey = FakeHotKey()
+    let inputLock = FakeInputLock()
     func model() -> BlackoutModel {
-        BlackoutModel(store: store, discovery: displays, covers: covers, hotKey: hotKey)
+        BlackoutModel(store: store, discovery: displays, covers: covers, hotKey: hotKey, inputLock: inputLock)
     }
 }
 
@@ -272,6 +284,61 @@ private func display(_ id: String, primary: Bool = false, mirrored: Bool = false
         #expect(!model.isCovered)
     }
 
+    @Test func inputLocksOnlyWhileCoveredAndReleasesForRecordingAndSleep() {
+        let f = Fixture()
+        f.store.value.selectedDisplayUUIDs = ["a"]
+        f.displays.displays = [display("a")]
+        let model = f.model()
+        model.toggle()
+        #expect(f.inputLock.allowed == nil)
+        model.setLocksInput(true)
+        #expect(f.store.value.locksInput)
+        #expect(f.inputLock.allowed == .default)
+        model.isRecordingShortcut = true
+        #expect(f.inputLock.allowed == nil)
+        let replacement = Shortcut(keyCode: 1, modifiers: [.control])
+        model.setShortcut(replacement)
+        #expect(f.inputLock.allowed == replacement)
+        f.hotKey.onPress?()
+        #expect(f.inputLock.allowed == nil)
+        model.toggle()
+        #expect(f.inputLock.allowed == replacement)
+        model.systemWillSleep()
+        #expect(f.inputLock.allowed == nil)
+    }
+
+    @Test func inputNeverLocksWithoutShortcutAndReportsMissingPermission() {
+        let f = Fixture()
+        f.store.value.selectedDisplayUUIDs = ["a"]
+        f.store.value.locksInput = true
+        f.displays.displays = [display("a")]
+        f.hotKey.rejected = [Shortcut.default.keyCode]
+        let noShortcut = f.model()
+        noShortcut.toggle()
+        #expect(noShortcut.isCovered)
+        #expect(f.inputLock.allowed == nil)
+        f.hotKey.rejected = []
+        f.inputLock.permitted = false
+        let model = f.model()
+        model.toggle()
+        #expect(model.isCovered)
+        #expect(model.inputLockError != nil)
+        f.inputLock.permitted = true
+        model.toggle()
+        model.toggle()
+        #expect(model.inputLockError == nil)
+        #expect(f.inputLock.allowed == .default)
+    }
+
+    @Test func shortcutMatchesExactModifiersIgnoringCapsLock() {
+        let flags: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand]
+        #expect(Shortcut.default.matches(keyCode: 11, flags: flags))
+        #expect(Shortcut.default.matches(keyCode: 11, flags: flags.union(.maskAlphaShift)))
+        #expect(!Shortcut.default.matches(keyCode: 11, flags: flags.union(.maskShift)))
+        #expect(!Shortcut.default.matches(keyCode: 11, flags: .maskCommand))
+        #expect(!Shortcut.default.matches(keyCode: 12, flags: flags))
+    }
+
     @Test func defaultsRoundTripAndCorruptDataRecovery() throws {
         let suite = "BlackoutTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -332,7 +399,7 @@ private func display(_ id: String, primary: Bool = false, mirrored: Bool = false
         f.displays.displays = [display("a")]
         f.store.value.selectedDisplayUUIDs = ["a"]
         let model = BlackoutModel(store: f.store, discovery: f.displays, covers: f.covers,
-                                  hotKey: f.hotKey, wallpaperStore: wallpaper)
+                                  hotKey: f.hotKey, inputLock: f.inputLock, wallpaperStore: wallpaper)
         model.setAppearance(.lockScreen)
         model.toggle()
         model.setWallpaper(from: sourceURL)
@@ -361,7 +428,9 @@ private func display(_ id: String, primary: Bool = false, mirrored: Bool = false
         #expect(try JSONDecoder().decode(SavedSettings.self, from: encoded).usesCustomWallpaper)
         var old = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         old.removeValue(forKey: "usesCustomWallpaper")
+        old.removeValue(forKey: "locksInput")
         let migrated = try JSONDecoder().decode(SavedSettings.self, from: JSONSerialization.data(withJSONObject: old))
         #expect(!migrated.usesCustomWallpaper)
+        #expect(!migrated.locksInput)
     }
 }

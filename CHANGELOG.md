@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional setting that locks the keyboard, except the global shortcut, and hides the pointer on every display while covered. Requires Accessibility access.
+
 ## 1.0.0 — 2026-09-10
 
 First release of Blackout for macOS 26 and later.

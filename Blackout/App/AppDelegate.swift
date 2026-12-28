@@ -21,7 +21,8 @@ import SwiftUI
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         model = BlackoutModel(store: DefaultsSettingsStore(), discovery: DisplayService(),
-                              covers: CoverService(), hotKey: CarbonShortcutService())
+                              covers: CoverService(), hotKey: CarbonShortcutService(),
+                              inputLock: InputLockService())
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: "Blackout")
         statusItem.button?.toolTip = "Blackout"

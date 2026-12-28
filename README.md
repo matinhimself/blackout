@@ -33,6 +33,8 @@ rtk proxy swift test
 3. Use **Cover Displays** in settings or the menu bar, or press **Control–Option–Command–B**. Press the shortcut again or choose **Uncover Displays** to remove the covers.
 4. To change the shortcut, choose **Record Shortcut…**, then press Command or Control plus a letter, number, or F1–F12. Escape cancels. **Reset** restores the default. Keys use physical US keyboard positions; Caps Lock/keypad/Fn+letter combinations are unsupported.
 
+5. Turn on **Lock keyboard and hide pointer while covered** to ignore every key press except the global shortcut, including media keys, and hide the pointer on all displays. It is off by default and needs Accessibility access (System Settings → Privacy & Security → Accessibility). Without access, covers still work but the keyboard is not locked, and settings shows an error. The lock is never applied without a registered shortcut. The decorative password field cannot be typed in while locked. Because the app is ad-hoc signed, macOS may ask for access again after an update or rebuild.
+
 When you cover the primary display, its menu and settings are covered too; use the global shortcut to uncover. A working registered shortcut is required to cover the primary. If a display becomes primary while no shortcut is registered, covers are removed to keep controls reachable.
 
 Blackout has no Dock icon. Its menu provides appearance selection, Settings, and Quit. Closing settings keeps covers active. Pointer input is absorbed by the covers. The cursor is hidden over the cover, with a text cursor over the Lock Screen password field. Clicking that field gives it keyboard focus; Enter or the arrow declines every entry and clears its masked input. Only a bullet count is retained, with no password storage, logging, clipboard reads, or authentication calls. Until the field is clicked, keyboard input continues going to the previously focused app. Opening settings intentionally activates Blackout.
@@ -54,7 +56,7 @@ Preferences are a versioned JSON record in `UserDefaults` under the `com.matinhi
 
 Covers are opaque, borderless, nonactivating panels at the screen-saver window level. They use `canJoinAllSpaces`, `fullScreenAuxiliary`, `canJoinAllApplications`, `stationary`, and `ignoresCycle`. See Apple's [`canJoinAllApplications` documentation](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct/canjoinallapplications) for the application-group behavior used with Stage Manager.
 
-This app draws a cover: it does not switch off a monitor, authenticate anyone, or lock the macOS session. The decorative password field always declines entries; it cannot unlock anything. The cover omits the profile name and explanatory caption. Keyboard input can still affect the active application, including one whose window is covered, until you focus the decorative password field. Use the macOS session lock when authentication is needed.
+This app draws a cover: it does not switch off a monitor, authenticate anyone, or lock the macOS session. The decorative password field always declines entries; it cannot unlock anything. The cover omits the profile name and explanatory caption. Keyboard input can still affect the active application, including one whose window is covered, until you focus the decorative password field or enable the keyboard lock. The lock is a convenience against accidental key presses, not security: mouse clicks on uncovered displays still work, modifier keys, the power button, and Touch ID are not blocked, and macOS bypasses it while an app uses secure password input. Hiding the pointer outside the covers relies on a private macOS setting that a future release could remove. Use the macOS session lock when authentication is needed.
 
 Window-level and collection-behavior requests are not a security boundary. macOS controls system windows, Mission Control, Space transitions, Stage Manager, the cursor, and secure session UI. Their actual layering must be checked on the intended monitor arrangement; do not assume the cover hides every system surface. Mirrored displays cannot be covered independently and are excluded.
 
@@ -62,6 +64,6 @@ See [VALIDATION.md](VALIDATION.md) for executed checks and the remaining hardwar
 
 ## Continuous integration
 
-GitHub Actions runs tests and a Release build on macOS 26 with Xcode 26.6 for pushes, pull requests, and manual runs. Successful builds upload `Blackout-macOS.zip` as a downloadable artifact (14-day retention). The app is ad-hoc signed for local testing, not notarized for distribution.
+GitHub Actions runs tests and a Release build on macOS 27 with Xcode 27.3 for pushes, pull requests, and manual runs. Successful builds upload `Blackout-macOS.zip` as a downloadable artifact (14-day retention). The app is ad-hoc signed for local testing, not notarized for distribution.
 
 The workflow is in `.github/workflows/build.yml`. Download its artifact from the repository’s **Actions** tab, extract the ZIP, and open `Blackout.app` on macOS 26+.
