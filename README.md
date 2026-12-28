@@ -64,6 +64,6 @@ See [VALIDATION.md](VALIDATION.md) for executed checks and the remaining hardwar
 
 ## Continuous integration
 
-GitHub Actions runs tests and a Release build on macOS 27 with Xcode 27.3 for pushes, pull requests, and manual runs. Successful builds upload `Blackout-macOS.zip` as a downloadable artifact (14-day retention). The app is ad-hoc signed for local testing, not notarized for distribution.
+GitHub Actions runs tests and a Release build on macOS 26 with Xcode 26.6 and on macOS 27 with Xcode 27.3 for pushes, pull requests, and manual runs. Successful builds upload `Blackout-macOS-26.zip` and `Blackout-macOS-27.zip` as downloadable artifacts (14-day retention). The app is ad-hoc signed for local testing, not notarized for distribution.
 
-The workflow is in `.github/workflows/build.yml`. Download its artifact from the repository’s **Actions** tab, extract the ZIP, and open `Blackout.app` on macOS 26+.
+The workflow is in `.github/workflows/build.yml`. Download the artifact for your macOS version from the repository’s **Actions** tab, extract the ZIP, and open `Blackout.app`.

@@ -14,11 +14,21 @@ concurrency:
 
 jobs:
   macos:
-    name: macOS 27 · Release
-    runs-on: xcode-27
+    name: macOS ${{ matrix.macos }} · Release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - macos: 26
+            runner: macos-26
+            xcode: '26.6'
+          - macos: 27
+            runner: xcode-27
+            xcode: '27.3'
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -37,11 +47,11 @@ jobs:
           -derivedDataPath build
           build
       - name: Package app
-        run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Release/Blackout.app Blackout-macOS.zip
+        run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Release/Blackout.app Blackout-macOS-${{ matrix.macos }}.zip
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
-          name: Blackout-macOS
-          path: Blackout-macOS.zip
+          name: Blackout-macOS-${{ matrix.macos }}
+          path: Blackout-macOS-${{ matrix.macos }}.zip
           if-no-files-found: error
           retention-days: 14
