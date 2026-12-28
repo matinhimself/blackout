@@ -85,6 +85,15 @@ struct SettingsView: View {
                     Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Lock keyboard and hide pointer while covered",
+                       isOn: Binding(get: { model.settings.locksInput }, set: { model.setLocksInput($0) }))
+                Text("Only the global shortcut works until you uncover. Needs Accessibility access.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let error = model.inputLockError {
+                    Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Divider()
             if model.eligibleSelectedDisplays.contains(where: \.isPrimary) {
                 Text(model.needsShortcutToCover

@@ -8,21 +8,27 @@ import Foundation
     @Published private(set) var registeredShortcut: Shortcut?
     @Published var shortcutError: String?
     @Published private(set) var wallpaperError: String?
-    @Published var isRecordingShortcut = false
+    @Published private(set) var inputLockError: String?
+    @Published var isRecordingShortcut = false {
+        didSet { updateInputLock() } // The recorder needs the keyboard.
+    }
     let isFirstLaunch: Bool
     private let store: any SettingsStoring
     private let discovery: any DisplayDiscovering
     private let covers: any CoverPresenting
     private let hotKey: any ShortcutRegistering
+    private let inputLock: any InputLocking
     private let wallpaperStore: WallpaperStore
 
     init(store: any SettingsStoring, discovery: any DisplayDiscovering,
          covers: any CoverPresenting, hotKey: any ShortcutRegistering,
+         inputLock: any InputLocking,
          wallpaperStore: WallpaperStore = WallpaperStore()) {
         self.store = store
         self.discovery = discovery
         self.covers = covers
         self.hotKey = hotKey
+        self.inputLock = inputLock
         self.wallpaperStore = wallpaperStore
         let loaded = store.load()
         settings = loaded
@@ -91,6 +97,12 @@ import Foundation
         store.save(settings)
         reconcile()
     }
+    func setLocksInput(_ locks: Bool) {
+        settings.locksInput = locks
+        store.save(settings)
+        inputLockError = locks && !inputLock.requestPermission() ? Self.permissionMessage : nil
+        updateInputLock()
+    }
     func setWallpaper(from url: URL) {
         do {
             try wallpaperStore.importImage(from: url)
@@ -130,6 +142,7 @@ import Foundation
     func uncover() {
         isCovered = false
         covers.removeAll()
+        updateInputLock()
     }
     func systemWillSleep() { uncover() }
     func shutdown() {
@@ -146,6 +159,16 @@ import Foundation
         covers.reconcile(displays: eligibleSelectedDisplays,
                          appearance: settings.appearance,
                          wallpaperURL: settings.usesCustomWallpaper ? wallpaperStore.imageURL : nil)
+        updateInputLock()
+    }
+    private static let permissionMessage = "Allow Blackout in System Settings → Privacy & Security → Accessibility, then cover your displays again."
+    private func updateInputLock() {
+        // Never lock without a registered shortcut: it is the only key that gets out.
+        guard settings.locksInput, isCovered, !isRecordingShortcut, let registeredShortcut else {
+            inputLock.unlock()
+            return
+        }
+        inputLockError = inputLock.lock(allowing: registeredShortcut) ? nil : Self.permissionMessage
     }
 }
 

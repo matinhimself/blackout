@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -38,6 +39,14 @@ struct Shortcut: Codable, Equatable, Sendable {
         keyLabelsContainsKey && !modifiers.intersection([.command, .control]).isEmpty
             && modifiers.subtracting(.supported).isEmpty
     }
+    func matches(keyCode: UInt32, flags: CGEventFlags) -> Bool {
+        var pressed: Modifiers = []
+        if flags.contains(.maskCommand) { pressed.insert(.command) }
+        if flags.contains(.maskControl) { pressed.insert(.control) }
+        if flags.contains(.maskAlternate) { pressed.insert(.option) }
+        if flags.contains(.maskShift) { pressed.insert(.shift) }
+        return keyCode == self.keyCode && pressed == modifiers
+    }
     private var keyLabelsContainsKey: Bool { Self.keyLabels[keyCode] != nil }
     var label: String {
         (modifiers.contains(.control) ? "⌃" : "")
@@ -54,11 +63,12 @@ struct SavedSettings: Codable, Equatable {
     var shortcut: Shortcut = .default
     var hasLaunched = false
     var usesCustomWallpaper = false
+    var locksInput = false
 }
 
 extension SavedSettings {
     private enum CodingKeys: String, CodingKey {
-        case selectedDisplayUUIDs, appearance, shortcut, hasLaunched, usesCustomWallpaper
+        case selectedDisplayUUIDs, appearance, shortcut, hasLaunched, usesCustomWallpaper, locksInput
     }
 
     init(from decoder: Decoder) throws {
@@ -68,6 +78,7 @@ extension SavedSettings {
         shortcut = try values.decodeIfPresent(Shortcut.self, forKey: .shortcut) ?? .default
         hasLaunched = try values.decodeIfPresent(Bool.self, forKey: .hasLaunched) ?? false
         usesCustomWallpaper = try values.decodeIfPresent(Bool.self, forKey: .usesCustomWallpaper) ?? false
+        locksInput = try values.decodeIfPresent(Bool.self, forKey: .locksInput) ?? false
     }
 }
 

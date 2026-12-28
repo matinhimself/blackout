@@ -30,6 +30,14 @@ struct Display: Identifiable, Equatable {
     func removeAll()
 }
 
+@MainActor protocol InputLocking {
+    /// Prompts for Accessibility access when missing; returns whether it is already granted.
+    func requestPermission() -> Bool
+    /// Returns false when the keyboard could not be locked. Safe to call while locked.
+    func lock(allowing shortcut: Shortcut) -> Bool
+    func unlock()
+}
+
 @MainActor protocol ShortcutRegistering: AnyObject {
     var onPress: (() -> Void)? { get set }
     /// Failure must leave the previous registration intact.
